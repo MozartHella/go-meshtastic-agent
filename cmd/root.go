@@ -75,14 +75,14 @@ func mainRun() error {
 	} else {
 		zerolog.SetGlobalLevel(zerolog.InfoLevel)
 	}
-	log.Info().Msgf("service starting")
 	
 	
-	errConn := radioconn.Connect()
-
+	errConn := radioconn.Connect(viper.GetString(RadioDevPath))
+	
 	if errConn != nil {
 		log.Fatal().Msgf("An error has occured : %v", errConn)
 	}
+	log.Info().Msgf("Radio OK!")
 	
 	
 	
