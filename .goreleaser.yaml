@@ -1,0 +1,78 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: api1
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  - id: api1
+    main: .      # adapte au chemin de ton main.go
+    binary: api1
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+      # - arm64
+    ldflags:
+      # bonne pratique "prod-ready" : injecter la version dans le binaire
+      - -s -w
+      - -X main.version={{.Version}}
+      - -X main.commit={{.Commit}}
+      - -X main.date={{.Date}}
+
+archives:
+  - id: archive
+    formats: [tar.gz]
+    name_template: >-
+      {{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}
+
+checksum:
+  name_template: "checksums.txt"
+
+nfpms:
+  - id: api1-pkg
+    package_name: api1
+    file_name_template: "{{ .PackageName }}_{{ .Version }}_{{ .Arch }}"
+    builds:
+      - api1
+    formats:
+      - deb
+      # - rpm
+    vendor: "Hugo"
+    homepage: "https://gitlab.com/test-test4430303/go-packaging/"
+    maintainer: "MozartHella <azertysteve.s@gmail.com>"
+    description: "Api qui dit bonjour et qui donne l'heure"
+    license: "MIT"
+    section: utils
+    priority: optional
+    # On embarque le changelog Debian écrit à la main dans le paquet,
+    # compressé comme l'exige la policy Debian.
+    contents:
+      - src: ./debian/changelog
+        dst: /usr/share/doc/api1/changelog.Debian
+        packager: deb
+      - src: ./LICENSE
+        dst: /usr/share/doc/api1/copyright
+    # dépendances système si besoin, ex :
+    # dependencies:
+    #   - libc6
+
+# On désactive la génération auto du changelog par GoReleaser :
+# on fournit nos propres notes de release (voir pipeline CI).
+# changelog:
+#   disable: true
+gitlab_urls:
+  use_job_token: true
+
+release:
+  gitlab:
+    owner: "test-test4430303"     # namespace GitLab
+    name: "go-packaging"
+  # empêche de publier une release "draft" oubliée
+  draft: false
+  prerelease: auto          # v1.0.0-rc.1 => marqué prerelease automatiquement

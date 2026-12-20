@@ -1,0 +1,91 @@
+package cmd
+
+import (
+	"fmt"
+	"os"
+	"time"
+
+	"github.com/rs/zerolog"
+	log "github.com/rs/zerolog/log"
+	"github.com/tomcz/gotools/errgroup"
+
+	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
+	"mozarthella/go-meshtastic-agent/radioconn"
+)
+
+var (
+	rootCmd = &cobra.Command{
+		Use:     "meshtastic_agent",
+		Short:   "An agent for meshtastic",
+		Version: GetVersion(),
+		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+			if CfgFile != "" {
+				viper.SetConfigFile(CfgFile)
+				if err := viper.ReadInConfig(); err != nil {
+					log.Error().Msgf("Error while reading the config file at: %v", viper.GetString(Config))
+					return err
+				}
+			}
+			return nil
+		},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return mainRun()
+		},
+	}
+
+	commit string
+	tag    string
+
+	CfgFile string
+)
+
+func GetVersion() string {
+	return fmt.Sprintf("%s (%s)", tag, commit)
+}
+
+func Execute() error {
+	return rootCmd.Execute()
+}
+
+func init() {
+	rootCmd.PersistentFlags().StringVar(&CfgFile, Config, "", "Optional configuration from a `YAML_FILE`")
+	rootCmd.PersistentFlags().Bool(JsonLog, false, "Output logs in JSON format")
+	rootCmd.PersistentFlags().String(RadioDevPath, "", "Path to the radio (usualy in /dev)")
+	rootCmd.PersistentFlags().Bool(Debug, false, "Get debug logs")
+
+	rootCmd.MarkFlagsOneRequired(RadioDevPath)
+
+	err := viper.BindPFlags(rootCmd.PersistentFlags())
+	if err != nil {
+		log.Fatal().Msgf("An error has occured : %v", err)
+	}
+}
+
+func mainRun() error {
+	if !viper.GetBool(JsonLog) {
+		log.Logger = log.Output(zerolog.ConsoleWriter{
+			Out:        os.Stderr,
+			TimeFormat: time.RFC3339,
+		})
+	}
+
+	if viper.GetBool(Debug) {
+		zerolog.SetGlobalLevel(zerolog.DebugLevel)
+	} else {
+		zerolog.SetGlobalLevel(zerolog.InfoLevel)
+	}
+	log.Info().Msgf("service starting")
+	
+	
+	errConn := radioconn.Connect()
+
+	if errConn != nil {
+		log.Fatal().Msgf("An error has occured : %v", errConn)
+	}
+	
+	
+	
+	group := errgroup.New()
+	return group.Wait()
+}
