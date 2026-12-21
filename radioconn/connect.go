@@ -2,21 +2,19 @@ package radioconn
 
 import (
 	"github.com/lmatte7/gomesh"
-	log "github.com/rs/zerolog/log"
+)
+
+var (
+	Radio gomesh.Radio
 )
 
 func Connect(radioPath string) error {
 
-	radio := gomesh.Radio{}
-	log.Info().Msgf("ici")
-	log.Info().Msgf(radioPath)
-	errConRad := radio.Init(radioPath)
-	log.Info().Msgf("la")
+	errConRad := Radio.Init(radioPath)
 
 	if errConRad != nil {
 		return errConRad
 	}
 
-	defer radio.Close()
 	return nil
 }

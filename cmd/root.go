@@ -9,9 +9,10 @@ import (
 	log "github.com/rs/zerolog/log"
 	"github.com/tomcz/gotools/errgroup"
 
+	"mozarthella/go-meshtastic-agent/radioconn"
+
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
-	"mozarthella/go-meshtastic-agent/radioconn"
 )
 
 var (
@@ -52,9 +53,10 @@ func init() {
 	rootCmd.PersistentFlags().StringVar(&CfgFile, Config, "", "Optional configuration from a `YAML_FILE`")
 	rootCmd.PersistentFlags().Bool(JsonLog, false, "Output logs in JSON format")
 	rootCmd.PersistentFlags().String(RadioDevPath, "", "Path to the radio (usualy in /dev)")
+	rootCmd.PersistentFlags().String(Message, "", "A message to be sended over the network")
 	rootCmd.PersistentFlags().Bool(Debug, false, "Get debug logs")
 
-	rootCmd.MarkFlagsOneRequired(RadioDevPath)
+	rootCmd.MarkFlagsOneRequired(RadioDevPath, Message)
 
 	err := viper.BindPFlags(rootCmd.PersistentFlags())
 	if err != nil {
@@ -75,17 +77,20 @@ func mainRun() error {
 	} else {
 		zerolog.SetGlobalLevel(zerolog.InfoLevel)
 	}
-	
-	
+
 	errConn := radioconn.Connect(viper.GetString(RadioDevPath))
-	
 	if errConn != nil {
 		log.Fatal().Msgf("An error has occured : %v", errConn)
 	}
 	log.Info().Msgf("Radio OK!")
-	
-	
-	
+	defer radioconn.Radio.Close()
+
+	errSendMessage := radioconn.SendMessage(viper.GetString(Message))
+	if errSendMessage != nil {
+		log.Fatal().Msgf("An error has occured : %v", errConn)
+	}
+	log.Info().Msgf("Message sended!")
+
 	group := errgroup.New()
 	return group.Wait()
 }

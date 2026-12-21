@@ -5,4 +5,5 @@ const (
 	Config       string = "config"
 	RadioDevPath string = "radioDevPath"
 	Debug        string = "debug"
+	Message      string = "message"
 )
