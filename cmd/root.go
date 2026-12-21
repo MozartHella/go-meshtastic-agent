@@ -85,11 +85,19 @@ func mainRun() error {
 	log.Info().Msgf("Radio OK!")
 	defer radioconn.Radio.Close()
 
-	errSendMessage := radioconn.SendMessage(viper.GetString(Message))
-	if errSendMessage != nil {
-		log.Fatal().Msgf("An error has occured : %v", errConn)
-	}
-	log.Info().Msgf("Message sended!")
+	//? Send Message
+	// errSendMessage := radioconn.SendMessage(viper.GetString(Message))
+	// if errSendMessage != nil {
+	// 	log.Fatal().Msgf("An error has occured : %v", errConn)
+	// }
+	// log.Info().Msgf("Message sended!")
+
+	radioconn.GetMessage()
+	// errGetMessage := radioconn.GetMessage()
+	// if errGetMessage != nil {
+	// 	log.Fatal().Msgf("An error has occured : %v", errConn)
+	// }
+	log.Info().Msgf("Message recieved!")
 
 	group := errgroup.New()
 	return group.Wait()
