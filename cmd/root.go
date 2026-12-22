@@ -3,11 +3,11 @@ package cmd
 import (
 	"fmt"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/rs/zerolog"
 	log "github.com/rs/zerolog/log"
-	"github.com/tomcz/gotools/errgroup"
 
 	"mozarthella/go-meshtastic-agent/radioconn"
 
@@ -92,13 +92,25 @@ func mainRun() error {
 	// }
 	// log.Info().Msgf("Message sended!")
 
-	radioconn.GetMessage()
+	// radioconn.GetMessage()
 	// errGetMessage := radioconn.GetMessage()
 	// if errGetMessage != nil {
 	// 	log.Fatal().Msgf("An error has occured : %v", errConn)
 	// }
-	log.Info().Msgf("Message recieved!")
+	// log.Info().Msgf("Message recieved!")
 
-	group := errgroup.New()
-	return group.Wait()
+	var wg sync.WaitGroup
+
+	wg.Add(2)
+	go radioconn.GetMessage()
+	go radioconn.SendMessage(viper.GetString(Message))
+
+	//? WTF
+	// group := errgroup.New()
+	// return group.Wait()
+
+	// temp fix
+
+	wg.Wait()
+	return nil
 }
