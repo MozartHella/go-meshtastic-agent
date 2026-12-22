@@ -103,7 +103,7 @@ func mainRun() error {
 
 	wg.Add(2)
 	go radioconn.GetMessage()
-	go radioconn.SendMessage(viper.GetString(Message))
+	// go radioconn.SendMessage(viper.GetString(Message))
 
 	//? WTF
 	// group := errgroup.New()

@@ -3,6 +3,7 @@ package radioconn
 import (
 	"time"
 
+	"github.com/lmatte7/gomesh/github.com/meshtastic/gomeshproto"
 	log "github.com/rs/zerolog/log"
 )
 
@@ -27,8 +28,23 @@ func GetMessage() {
 
 		for _, response := range responses {
 			packet := response.GetPacket()
+			log.Debug().Msgf("packet: %v", packet)
+
+			if packet == nil {
+				continue // Not a Meshtastic packet
+			}
+
 			data := packet.GetDecoded()
-			log.Info().Msgf("%v / %s", packet.GetFrom(), data.GetPayload())
+			log.Debug().Msgf("data: %v", data)
+
+			// Show only when its a message from a Meshtastic node
+			if data.GetPortnum() == gomeshproto.PortNum_TEXT_MESSAGE_APP {
+				log.Info().Msgf("%v / %s", packet.GetFrom(), data.GetPayload())
+				// recivedMessage := fmt.Sprintf("%s", data.GetPayload())
+				// ptdrCRigolo(recivedMessage)
+				continue
+			}
+
 		}
 	}
 }
