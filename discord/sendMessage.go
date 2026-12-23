@@ -24,6 +24,7 @@ type AllowedMentions struct {
 
 var client = &http.Client{Timeout: requestTimeout}
 
+// Posts a message to a Discord channel through its webhook, retrying a few times if it fails.
 func SendMessageToWebhook(webhookURL string, content parsing.MeshtasticMessage) error {
 	body, err := json.Marshal(Payload{
 		Content:         content.GenerateDiscordMessage(),
@@ -52,6 +53,7 @@ func SendMessageToWebhook(webhookURL string, content parsing.MeshtasticMessage) 
 	return lastErr
 }
 
+// Sends the message to the webhook a single time and reports whether Discord accepted it.
 func postOnce(webhookURL string, body []byte) error {
 	resp, err := client.Post(webhookURL, "application/json", bytes.NewReader(body))
 	if err != nil {

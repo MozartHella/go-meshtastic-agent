@@ -12,7 +12,6 @@ var (
 func Connect(radioPath string) error {
 
 	errConRad := Radio.Init(radioPath)
-
 	if errConRad != nil {
 		return errConRad
 	}

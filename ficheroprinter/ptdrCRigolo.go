@@ -7,6 +7,7 @@ import (
 	log "github.com/rs/zerolog/log"
 )
 
+// Send to a Python project to use to a little printer
 func ptdrCRigolo(message string) {
 	dossier := "/Users/hugom/Desktop/go-meshtastic-agent/fichero-printer"
 
