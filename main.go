@@ -10,5 +10,4 @@ func main() {
 	if err := cmd.Execute(); err != nil {
 		log.Fatal().Msgf("An error has occured: %v", err)
 	}
-
 }

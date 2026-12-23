@@ -4,20 +4,12 @@ import (
 	"fmt"
 	"mozarthella/go-meshtastic-agent/parsing"
 	"mozarthella/go-meshtastic-agent/radioconn"
-	"os"
-	"time"
 
-	"github.com/rs/zerolog"
-	log "github.com/rs/zerolog/log"
+	"github.com/rs/zerolog/log"
 	"github.com/spf13/viper"
 )
 
 func sendRun() error {
-	log.Logger = log.Output(zerolog.ConsoleWriter{
-		Out:        os.Stderr,
-		TimeFormat: time.RFC3339,
-	})
-
 	if viper.GetString(Message) == "" {
 		return fmt.Errorf("No message was provided")
 	}
@@ -28,16 +20,22 @@ func sendRun() error {
 		Channel:  int64(viper.GetInt(Channel)),
 	}
 
+	log.Debug().Msgf("Connecting to the radio...")
 	errConn := radioconn.Connect(viper.GetString(RadioDevPath))
 	if errConn != nil {
+		log.Debug().Msgf("Radio connection failed")
 		return errConn
 	}
 	defer radioconn.Radio.Close()
-
+	log.Debug().Msgf("Radio connected!")
+	
 	errSend := radioconn.SendMessage(packet)
 	if errSend != nil {
+		log.Debug().Msgf("Radio disconnected")
 		return errSend
 	}
+	log.Info().Msgf("Message sended!")
 
+	log.Debug().Msgf("Radio disconnected")
 	return nil
 }
