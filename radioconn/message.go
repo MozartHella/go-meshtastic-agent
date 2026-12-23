@@ -2,39 +2,27 @@ package radioconn
 
 import (
 	"context"
-	"fmt"
 	"mozarthella/go-meshtastic-agent/discord"
 	"mozarthella/go-meshtastic-agent/parsing"
-	"time"
 
 	"github.com/lmatte7/gomesh/github.com/meshtastic/gomeshproto"
 	log "github.com/rs/zerolog/log"
 )
 
 // Send a message on the Meshtastic network
-func SendMessage(ctx context.Context, message string) error {
-	errCounter := 0
-	for {
-		errSendMessage := Radio.SendTextMessage(message, 0, 0)
-		if errSendMessage != nil {
-			log.Error().Msgf("An error has occured : %v", errSendMessage)
-			errCounter++
-		} else {
-			errCounter = 0
-		}
+func SendMessage(packet parsing.MeshtasticMessage) error {
 
-		if errCounter >= maxErrorsAllowed {
-			return fmt.Errorf("Too much send errors.")
-		}
+	errSendMessage := Radio.SendTextMessage(
+		packet.Message,
+		packet.Receiver,
+		packet.Channel,
+	)
 
-		select {
-		case <-ctx.Done():
-			log.Debug().Msgf("func SendMessage has recieved stop signal from ctx")
-			return nil
-		case <-time.After(time.Second * 5):
-			// nothing
-		}
+	if errSendMessage != nil {
+		return errSendMessage
 	}
+
+	return nil
 }
 
 // Get messages on the Meshtastic network
@@ -71,9 +59,9 @@ func GetMessage(ctx context.Context, DiscordWebhookUrl string) error {
 			// Show only when its a message from a Meshtastic node
 			if data.GetPortnum() == gomeshproto.PortNum_TEXT_MESSAGE_APP {
 				msg := parsing.MeshtasticMessage{
-					Channel:  int(packet.GetChannel()),
-					Sender:   int(packet.GetFrom()),
-					Reciever: int(packet.GetTo()),
+					Channel:  int64(packet.GetChannel()),
+					Sender:   int64(packet.GetFrom()),
+					Receiver: int64(packet.GetTo()),
 					Message:  string(data.GetPayload()),
 				}
 

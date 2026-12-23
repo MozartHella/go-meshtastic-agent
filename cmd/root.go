@@ -1,18 +1,9 @@
 package cmd
 
 import (
-	"context"
 	"fmt"
-	"os"
-	"os/signal"
-	"syscall"
-	"time"
 
-	"github.com/rs/zerolog"
 	log "github.com/rs/zerolog/log"
-	"github.com/tomcz/gotools/errgroup"
-
-	"mozarthella/go-meshtastic-agent/radioconn"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -20,8 +11,8 @@ import (
 
 var (
 	rootCmd = &cobra.Command{
-		Use:     "meshtastic_agent",
-		Short:   "An agent for meshtastic",
+		Use:     "run",
+		Short:   "Start the agent",
 		Version: GetVersion(),
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 			if CfgFile != "" {
@@ -34,7 +25,16 @@ var (
 			return nil
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return mainRun()
+			return agentRun()
+		},
+	}
+
+	sendCmd = &cobra.Command{
+		Use:     "send",
+		Short:   "Send command into the Meshtastic network",
+		Version: GetVersion(),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return sendRun()
 		},
 	}
 
@@ -53,51 +53,30 @@ func Execute() error {
 }
 
 func init() {
+	// Flags for the agent
 	rootCmd.PersistentFlags().StringVar(&CfgFile, Config, "", "Optional configuration from a `YAML_FILE`")
 	rootCmd.PersistentFlags().Bool(JsonLog, false, "Output logs in JSON format")
 	rootCmd.PersistentFlags().String(RadioDevPath, "", "Path to the radio (usualy in /dev)")
-	rootCmd.PersistentFlags().String(Message, "", "A message to be sended over the network")
 	rootCmd.PersistentFlags().Bool(Debug, false, "Get debug logs")
-	rootCmd.MarkFlagsOneRequired(RadioDevPath, Message)
+	rootCmd.MarkFlagsOneRequired(RadioDevPath)
+	
+	// Flags for the cli
+	sendCmd.PersistentFlags().String(RadioDevPath, "", "Path to the radio (usualy in /dev)")
+	sendCmd.PersistentFlags().String(Message, "", "A message to be sended over the network")
+	sendCmd.PersistentFlags().Int(Channel, 0, "The channel to send the message (Default 0)")
+	sendCmd.PersistentFlags().Int(Receiver, 0, "The reciever of the message (Default 0)")
+	sendCmd.MarkFlagsOneRequired(RadioDevPath, Message)
 
 	//TODO: Show in debug all defined flags
-
-	err := viper.BindPFlags(rootCmd.PersistentFlags())
-	if err != nil {
-		log.Fatal().Msgf("An error has occured : %v", err)
+	
+	errRoot := viper.BindPFlags(rootCmd.PersistentFlags())
+	if errRoot != nil {
+		log.Fatal().Msgf("An error has occured : %v", errRoot)
 	}
-}
-
-func mainRun() error {
-	if !viper.GetBool(JsonLog) {
-		log.Logger = log.Output(zerolog.ConsoleWriter{
-			Out:        os.Stderr,
-			TimeFormat: time.RFC3339,
-		})
+	errSend := viper.BindPFlags(sendCmd.PersistentFlags())
+	if errSend != nil {
+		log.Fatal().Msgf("An error has occured : %v", errSend)
 	}
 
-	if viper.GetBool(Debug) {
-		zerolog.SetGlobalLevel(zerolog.DebugLevel)
-	} else {
-		zerolog.SetGlobalLevel(zerolog.InfoLevel)
-	}
-
-	errConn := radioconn.Connect(viper.GetString(RadioDevPath))
-	if errConn != nil {
-		return fmt.Errorf("connexion radio : %w", errConn)
-	}
-	log.Info().Msgf("Radio OK!")
-	defer radioconn.Radio.Close()
-
-	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	group, ctx := errgroup.NewContext(sigCtx)
-
-	group.Go(func() error { return radioconn.GetMessage(ctx, os.Getenv(DiscordWebhookUrl)) })
-
-	if viper.GetString(Message) != "" {
-		group.Go(func() error { return radioconn.SendMessage(ctx, viper.GetString(Message)) })
-	}
-
-	return group.Wait()
+	rootCmd.AddCommand(sendCmd)
 }

@@ -1,13 +1,16 @@
 package cmd
 
 const (
-	// Flags
+	// Flags for the agent
 	JsonLog      string = "jsonLog"
 	Config       string = "config"
 	RadioDevPath string = "radioDevPath"
 	Debug        string = "debug"
-	Message      string = "message"
-	Language     string = "language"
+
+	// Flags for the cli
+	Channel  string = "channel"
+	Receiver string = "receiver"
+	Message  string = "message"
 
 	// Env vars
 	DiscordWebhookUrl string = "DISCORD_WEBHOOK_URL"
