@@ -8,6 +8,7 @@ var (
 	Radio gomesh.Radio
 )
 
+// Connect to the radio via USB Serial
 func Connect(radioPath string) error {
 
 	errConRad := Radio.Init(radioPath)

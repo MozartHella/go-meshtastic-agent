@@ -1,25 +1,48 @@
 package radioconn
 
 import (
+	"context"
+	"fmt"
 	"time"
 
 	"github.com/lmatte7/gomesh/github.com/meshtastic/gomeshproto"
 	log "github.com/rs/zerolog/log"
 )
 
-func SendMessage(message string) {
+// Send a message on the Meshtastic network
+func SendMessage(ctx context.Context, message string) error {
+	errCounter := 0
 	for {
-		time.Sleep(time.Second * 5)
 		errSendMessage := Radio.SendTextMessage(message, 0, 0)
 		if errSendMessage != nil {
-			log.Fatal().Msgf("An error has occured : %v", errSendMessage)
+			log.Error().Msgf("An error has occured : %v", errSendMessage)
+			errCounter++
+		} else {
+			errCounter = 0
+		}
+
+		if errCounter >= maxErrorsAllowed {
+			return fmt.Errorf("Too much send errors.")
+		}
+
+		select {
+		case <-ctx.Done():
+			log.Debug().Msgf("func SendMessage has recieved stop signal from ctx")
+			return nil
+		case <-time.After(time.Second * 5):
+			// nothing
 		}
 	}
 }
 
-func GetMessage() {
+// Get messages on the Meshtastic network
+func GetMessage(ctx context.Context) error {
 	log.Info().Msgf("Listening...")
 	for {
+		if ctx.Err() != nil {
+			log.Debug().Msgf("func GetMessage has recieved stop signal from ctx")
+			return nil
+		}
 
 		responses, errGetPackage := Radio.ReadResponse(false)
 		if errGetPackage != nil {
@@ -44,7 +67,6 @@ func GetMessage() {
 				// ptdrCRigolo(recivedMessage)
 				continue
 			}
-
 		}
 	}
 }

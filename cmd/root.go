@@ -1,13 +1,16 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"os"
-	"sync"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/rs/zerolog"
 	log "github.com/rs/zerolog/log"
+	"github.com/tomcz/gotools/errgroup"
 
 	"mozarthella/go-meshtastic-agent/radioconn"
 
@@ -80,37 +83,19 @@ func mainRun() error {
 
 	errConn := radioconn.Connect(viper.GetString(RadioDevPath))
 	if errConn != nil {
-		log.Fatal().Msgf("An error has occured : %v", errConn)
+		return fmt.Errorf("connexion radio : %w", errConn)
 	}
 	log.Info().Msgf("Radio OK!")
 	defer radioconn.Radio.Close()
 
-	//? Send Message
-	// errSendMessage := radioconn.SendMessage(viper.GetString(Message))
-	// if errSendMessage != nil {
-	// 	log.Fatal().Msgf("An error has occured : %v", errConn)
-	// }
-	// log.Info().Msgf("Message sended!")
+	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	group, ctx := errgroup.NewContext(sigCtx)
+	group.Go(func() error { return radioconn.GetMessage(ctx) })
 
-	// radioconn.GetMessage()
-	// errGetMessage := radioconn.GetMessage()
-	// if errGetMessage != nil {
-	// 	log.Fatal().Msgf("An error has occured : %v", errConn)
-	// }
-	// log.Info().Msgf("Message recieved!")
+	if viper.GetString(Message) != "" {
+		group.Go(func() error { return radioconn.SendMessage(ctx, viper.GetString(Message)) })
+	}
 
-	var wg sync.WaitGroup
-
-	wg.Add(2)
-	go radioconn.GetMessage()
-	// go radioconn.SendMessage(viper.GetString(Message))
-
-	//? WTF
-	// group := errgroup.New()
-	// return group.Wait()
-
-	// temp fix
-
-	wg.Wait()
-	return nil
+	return group.Wait()
 }

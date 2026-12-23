@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1130" width="1200" height="1130" role="img" aria-label="Dans mainRun, sigCtx est annulé par Ctrl+C ou SIGTERM, ctx hérite de sigCtx et est aussi annulé à la première erreur d'une goroutine ; le groupe lance GetMessage et SendMessage, puis group.Wait attend leur fin et renvoie la première erreur.">
+  <defs>
+    <marker id="a-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1d2330"/>
+    </marker>
+    <marker id="a-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#d9480f"/>
+    </marker>
+    <marker id="a-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1c64f2"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: #1d2330; font-size: 13px; }
+    .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+    .b { font-weight: 700; }
+    .mut { fill: #5b6475; }
+    .h1 { font-size: 26px; font-weight: 700; }
+    .h2 { font-size: 18px; font-weight: 700; }
+    .col { font-size: 14px; font-weight: 700; fill: #5b6475; }
+    .sm { font-size: 12px; }
+    .red { fill: #d9480f; }
+    .blue { fill: #1c64f2; }
+  </style>
+
+  <rect width="1200" height="1130" fill="#ffffff"/>
+
+  <!-- Titre -->
+  <text x="40" y="50" class="h1">Qui fait quoi dans mainRun</text>
+  <text x="40" y="76" class="mut">Deux contextes emboîtés, un groupe de goroutines, et un seul point d'attente : group.Wait().</text>
+
+  <!-- En-têtes de colonnes -->
+  <text x="40" y="108" class="col">1. Qui déclenche l'arrêt</text>
+  <text x="330" y="108" class="col">2. La chaîne de contextes</text>
+  <text x="760" y="108" class="col">3. Le groupe de goroutines</text>
+
+  <!-- ========== Colonne 1 : déclencheurs ========== -->
+  <rect x="40" y="235" width="220" height="50" rx="10" fill="#fff1e8" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="150" y="256" text-anchor="middle" class="b">Ctrl+C</text>
+  <text x="150" y="275" text-anchor="middle" class="mut sm">SIGINT</text>
+
+  <rect x="40" y="300" width="220" height="50" rx="10" fill="#fff1e8" stroke="#d9480f" stroke-width="1.5"/>
+  <text x="150" y="321" text-anchor="middle" class="b">Arrêt du service</text>
+  <text x="150" y="340" text-anchor="middle" class="mut sm">SIGTERM (systemd)</text>
+
+  <line x1="262" y1="260" x2="326" y2="282" stroke="#d9480f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a-red)"/>
+  <line x1="262" y1="325" x2="326" y2="302" stroke="#d9480f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a-red)"/>
+  <text x="290" y="296" text-anchor="middle" class="red sm b">annule</text>
+
+  <rect x="40" y="400" width="220" height="80" rx="10" fill="#ffffff" stroke="#8a93a6" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="150" y="426" text-anchor="middle" class="mono b">defer stop()</text>
+  <text x="150" y="449" text-anchor="middle" class="sm">en quittant mainRun : arrête</text>
+  <text x="150" y="466" text-anchor="middle" class="sm">d'intercepter les signaux</text>
+  <line x1="260" y1="410" x2="330" y2="325" stroke="#8a93a6" stroke-width="1.5" stroke-dasharray="2 4"/>
+
+  <!-- Légende -->
+  <text x="40" y="560" class="b sm">Légende</text>
+  <line x1="40" y1="582" x2="90" y2="582" stroke="#d9480f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a-red)"/>
+  <text x="100" y="586" class="sm">annulation</text>
+  <line x1="40" y1="606" x2="90" y2="606" stroke="#1c64f2" stroke-width="2" marker-end="url(#a-blue)"/>
+  <text x="100" y="610" class="sm">ctx transmis</text>
+  <line x1="40" y1="630" x2="90" y2="630" stroke="#1d2330" stroke-width="2" marker-end="url(#a-ink)"/>
+  <text x="100" y="634" class="sm">déroulé du programme</text>
+
+  <!-- ========== Colonne 2 : contextes ========== -->
+  <rect x="330" y="120" width="280" height="70" rx="10" fill="#f3f4f7" stroke="#8a93a6" stroke-width="1.5"/>
+  <text x="470" y="149" text-anchor="middle" class="mono b">context.Background()</text>
+  <text x="470" y="172" text-anchor="middle" class="mut sm">racine vide, jamais annulée</text>
+
+  <line x1="470" y1="192" x2="470" y2="247" stroke="#1d2330" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <text x="480" y="225" class="mut sm">parent de</text>
+
+  <rect x="330" y="250" width="280" height="80" rx="10" fill="#e8f0fe" stroke="#1c64f2" stroke-width="2"/>
+  <text x="470" y="276" text-anchor="middle" class="b" style="font-size:16px">sigCtx</text>
+  <text x="470" y="297" text-anchor="middle" class="mono sm">signal.NotifyContext(…)</text>
+  <text x="470" y="318" text-anchor="middle" class="sm">annulé : Ctrl+C ou SIGTERM</text>
+
+  <line x1="470" y1="332" x2="470" y2="397" stroke="#1d2330" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <text x="480" y="362" class="mut sm">parent de :</text>
+  <text x="480" y="378" class="mut sm">transmet son annulation</text>
+
+  <rect x="330" y="400" width="280" height="90" rx="10" fill="#e8f0fe" stroke="#1c64f2" stroke-width="2"/>
+  <text x="470" y="425" text-anchor="middle" class="b" style="font-size:16px">ctx</text>
+  <text x="470" y="446" text-anchor="middle" class="mono sm">errgroup.NewContext(sigCtx)</text>
+  <text x="470" y="466" text-anchor="middle" class="sm">annulé : si sigCtx l'est,</text>
+  <text x="470" y="483" text-anchor="middle" class="sm">ou à la 1re erreur d'une goroutine</text>
+
+  <!-- ctx -> groupe, et erreur -> annule ctx -->
+  <line x1="612" y1="425" x2="756" y2="425" stroke="#1c64f2" stroke-width="2" marker-end="url(#a-blue)"/>
+  <text x="685" y="415" text-anchor="middle" class="blue sm b">donné aux goroutines</text>
+  <line x1="758" y1="470" x2="614" y2="470" stroke="#d9480f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a-red)"/>
+  <text x="685" y="490" text-anchor="middle" class="red sm b">1re erreur ⇒ annule</text>
+
+  <!-- ========== Colonne 3 : groupe ========== -->
+  <rect x="760" y="120" width="410" height="380" rx="14" fill="#f6fbf8" stroke="#0b8a5f" stroke-width="2"/>
+  <text x="780" y="147" class="b" style="font-size:16px">group</text>
+  <text x="836" y="147" class="mut sm">group.Go(…) lance chaque fonction dans sa goroutine</text>
+
+  <rect x="780" y="170" width="175" height="110" rx="10" fill="#e6f6ef" stroke="#0b8a5f" stroke-width="1.5"/>
+  <text x="867" y="198" text-anchor="middle" class="mono b">GetMessage(ctx)</text>
+  <text x="867" y="222" text-anchor="middle" class="sm">lit la radio en boucle</text>
+  <text x="867" y="242" text-anchor="middle" class="sm">surveille ctx</text>
+  <text x="867" y="264" text-anchor="middle" class="sm mut">return err si panne</text>
+
+  <rect x="975" y="170" width="175" height="110" rx="10" fill="#e6f6ef" stroke="#0b8a5f" stroke-width="1.5"/>
+  <text x="1062" y="198" text-anchor="middle" class="mono b">SendMessage(ctx, …)</text>
+  <text x="1062" y="222" text-anchor="middle" class="sm">envoie toutes les 5 s</text>
+  <text x="1062" y="242" text-anchor="middle" class="sm">surveille ctx</text>
+  <text x="1062" y="264" text-anchor="middle" class="sm mut">return err après 3 échecs</text>
+
+  <line x1="867" y1="282" x2="867" y2="397" stroke="#1d2330" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <text x="877" y="344" class="mut sm">return</text>
+  <line x1="1062" y1="282" x2="1062" y2="397" stroke="#1d2330" stroke-width="1.5" marker-end="url(#a-ink)"/>
+  <text x="1072" y="344" class="mut sm">return</text>
+
+  <rect x="780" y="400" width="370" height="80" rx="10" fill="#ffffff" stroke="#0b8a5f" stroke-width="2"/>
+  <text x="965" y="427" text-anchor="middle" class="mono b">return group.Wait()</text>
+  <text x="965" y="449" text-anchor="middle" class="sm">attend la fin des deux goroutines</text>
+  <text x="965" y="468" text-anchor="middle" class="sm">renvoie la 1re erreur, ou nil</text>
+
+  <line x1="965" y1="500" x2="965" y2="547" stroke="#1d2330" stroke-width="1.5" marker-end="url(#a-ink)"/>
+
+  <rect x="760" y="550" width="410" height="84" rx="10" fill="#f3f4f7" stroke="#8a93a6" stroke-width="1.5"/>
+  <text x="965" y="576" text-anchor="middle" class="b">mainRun se termine</text>
+  <text x="965" y="598" text-anchor="middle" class="sm">les defer s'exécutent : stop(), puis Radio.Close()</text>
+  <text x="965" y="618" text-anchor="middle" class="sm">main.go affiche l'erreur s'il y en a une</text>
+
+  <!-- ========== Tableau ligne par ligne ========== -->
+  <line x1="40" y1="660" x2="1160" y2="660" stroke="#d5d9e2" stroke-width="1"/>
+  <text x="40" y="692" class="h2">Ligne par ligne : à quoi ça sert, pourquoi l'utiliser</text>
+
+  <text x="40" y="722" class="col">Code</text>
+  <text x="450" y="722" class="col">À quoi ça sert</text>
+  <text x="790" y="722" class="col">Pourquoi</text>
+  <line x1="40" y1="732" x2="1160" y2="732" stroke="#1d2330" stroke-width="1"/>
+
+  <!-- Ligne 1 -->
+  <text x="40" y="766" class="mono sm b">sigCtx, stop := signal.NotifyContext(…)</text>
+  <text x="450" y="758">Crée sigCtx, annulé quand tu fais</text>
+  <text x="450" y="777">Ctrl+C ou quand systemd arrête l'agent.</text>
+  <text x="790" y="758">Sans lui, personne n'annule jamais le ctx :</text>
+  <text x="790" y="777">tes <tspan class="mono sm">case &lt;-ctx.Done()</tspan> ne serviraient à rien.</text>
+  <line x1="40" y1="800" x2="1160" y2="800" stroke="#e3e6ec" stroke-width="1"/>
+
+  <!-- Ligne 2 -->
+  <text x="40" y="834" class="mono sm b">defer stop()</text>
+  <text x="450" y="826">À la sortie de mainRun, arrête</text>
+  <text x="450" y="845">d'intercepter Ctrl+C et SIGTERM.</text>
+  <text x="790" y="826">Libère l'écoute des signaux et rend à Ctrl+C</text>
+  <text x="790" y="845">son effet normal : tuer le programme.</text>
+  <line x1="40" y1="868" x2="1160" y2="868" stroke="#e3e6ec" stroke-width="1"/>
+
+  <!-- Ligne 3 -->
+  <text x="40" y="902" class="mono sm b">group, ctx := errgroup.NewContext(sigCtx)</text>
+  <text x="450" y="894">Crée le groupe, et un ctx enfant</text>
+  <text x="450" y="913">de sigCtx.</text>
+  <text x="790" y="894">Ajoute l'annulation « 1re erreur » tout en</text>
+  <text x="790" y="913">gardant celle de Ctrl+C, héritée du parent.</text>
+  <line x1="40" y1="936" x2="1160" y2="936" stroke="#e3e6ec" stroke-width="1"/>
+
+  <!-- Ligne 4 -->
+  <text x="40" y="970" class="mono sm b">group.Go(func() error { … })</text>
+  <text x="450" y="962">Lance la fonction dans une goroutine</text>
+  <text x="450" y="981">et récupère l'erreur qu'elle renvoie.</text>
+  <text x="790" y="962">Remplace go + wg.Add/Done : le groupe compte</text>
+  <text x="790" y="981">ses goroutines et rattrape les panics.</text>
+  <line x1="40" y1="1004" x2="1160" y2="1004" stroke="#e3e6ec" stroke-width="1"/>
+
+  <!-- Ligne 5 -->
+  <text x="40" y="1038" class="mono sm b">return group.Wait()</text>
+  <text x="450" y="1030">Bloque jusqu'à la fin des goroutines,</text>
+  <text x="450" y="1049">puis renvoie la 1re erreur, ou nil.</text>
+  <text x="790" y="1030">Sans lui, mainRun rendrait la main tout de</text>
+  <text x="790" y="1049">suite, et les goroutines seraient tuées avec.</text>
+  <line x1="40" y1="1072" x2="1160" y2="1072" stroke="#e3e6ec" stroke-width="1"/>
+
+  <text x="40" y="1104" class="mut sm">Scénario radio débranchée : GetMessage renvoie une erreur → le groupe annule ctx → SendMessage voit ctx.Done() et sort → group.Wait() renvoie l'erreur → les defer ferment tout.</text>
+</svg>

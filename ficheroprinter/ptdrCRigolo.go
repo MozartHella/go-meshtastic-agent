@@ -1,4 +1,4 @@
-package radioconn
+package ficheroprinter
 
 import (
 	"os/exec"
