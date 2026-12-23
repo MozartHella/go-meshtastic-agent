@@ -3,6 +3,7 @@ package radioconn
 import (
 	"context"
 	"fmt"
+	"mozarthella/go-meshtastic-agent/discord"
 	"time"
 
 	"github.com/lmatte7/gomesh/github.com/meshtastic/gomeshproto"
@@ -36,8 +37,14 @@ func SendMessage(ctx context.Context, message string) error {
 }
 
 // Get messages on the Meshtastic network
-func GetMessage(ctx context.Context) error {
+func GetMessage(ctx context.Context, DiscordWebhookUrl string) error {
 	log.Info().Msgf("Listening...")
+	if DiscordWebhookUrl == "" {
+		log.Debug().Msgf("No Discord webhook URL provided. Skipping this part...")
+	} else {
+		log.Debug().Msgf("A Discord webhook URL as been provided. All recieved messages will be sended in the webhook")
+	}
+
 	for {
 		if ctx.Err() != nil {
 			log.Debug().Msgf("func GetMessage has recieved stop signal from ctx")
@@ -63,6 +70,9 @@ func GetMessage(ctx context.Context) error {
 			// Show only when its a message from a Meshtastic node
 			if data.GetPortnum() == gomeshproto.PortNum_TEXT_MESSAGE_APP {
 				log.Info().Msgf("%v / %s", packet.GetFrom(), data.GetPayload())
+				if DiscordWebhookUrl != "" {
+					discord.SendMessageToWebhook(DiscordWebhookUrl, string(data.GetPayload()))
+				}
 				// recivedMessage := fmt.Sprintf("%s", data.GetPayload())
 				// ptdrCRigolo(recivedMessage)
 				continue

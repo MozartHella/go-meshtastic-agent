@@ -3,41 +3,68 @@ package discord
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
+	"net/url"
+	"time"
 
 	log "github.com/rs/zerolog/log"
 )
 
 type Payload struct {
-	Content string `json:"content,omitempty"`
+	Content         string           `json:"content"`
+	AllowedMentions *AllowedMentions `json:"allowed_mentions,omitempty"`
 }
 
-func sendMessageToWebhook() error {
-	body, err := json.Marshal(Payload{Content: "Hello from Go! 🐹"})
+type AllowedMentions struct {
+	Parse []string `json:"parse"`
+}
+
+var client = &http.Client{Timeout: requestTimeout}
+
+func SendMessageToWebhook(webhookURL, content string) error {
+	body, err := json.Marshal(Payload{
+		Content:         content,
+		AllowedMentions: &AllowedMentions{Parse: []string{}},
+	})
 	if err != nil {
-		log.Error().Msgf("An error has occured: %s", err)
+		log.Error().Err(err).Msg("encodage JSON")
+		return err
 	}
 
-	var resp *http.Response
-	for i := range maxErrorsAllowed {
-		var errPost error
-		resp, errPost = http.Post(webhookUrl, "application/json", bytes.NewReader(body))
-		if errPost != nil {
-			log.Error().Msgf("An error has occured: %s", err)
-			if i == maxErrorsAllowed-1 {
-				return errPost
-			}
+	var lastErr error
+	for attempt := 1; attempt <= maxErrorsAllowed; attempt++ {
+		if attempt > 1 {
+			time.Sleep(retryDelay)
 		}
-		break
+
+		lastErr = postOnce(webhookURL, body)
+		if lastErr == nil {
+			log.Debug().Msg("Message sended on discord")
+			return nil
+		}
+		log.Warn().Err(lastErr).Msgf("webhook Discord, essai %d/%d", attempt, maxErrorsAllowed)
 	}
 
+  log.Error().Err(lastErr).Msgf("webhook Discord, %d échecs", maxErrorsAllowed)
+	return lastErr
+}
+
+func postOnce(webhookURL string, body []byte) error {
+	resp, err := client.Post(webhookURL, "application/json", bytes.NewReader(body))
+	if err != nil {
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			return urlErr.Err
+		}
+		return err
+	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode == http.StatusNoContent {
-		log.Debug().Msgf("Message sended on discord")
-	} else {
-		log.Error().Msgf("Failed to send message on discord: %s", resp.Status)
+	if resp.StatusCode != http.StatusNoContent {
+		log.Error().Msgf("réponse de Discord : %s", resp.Status)
+		return fmt.Errorf("%s", resp.Status)
 	}
-
 	return nil
 }
