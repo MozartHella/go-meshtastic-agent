@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"mozarthella/go-meshtastic-agent/discord"
+	"mozarthella/go-meshtastic-agent/parsing"
 	"time"
 
 	"github.com/lmatte7/gomesh/github.com/meshtastic/gomeshproto"
@@ -69,10 +70,18 @@ func GetMessage(ctx context.Context, DiscordWebhookUrl string) error {
 
 			// Show only when its a message from a Meshtastic node
 			if data.GetPortnum() == gomeshproto.PortNum_TEXT_MESSAGE_APP {
+				msg := parsing.MeshtasticMessage{
+					Channel:  int(packet.GetChannel()),
+					Sender:   int(packet.GetFrom()),
+					Reciever: int(packet.GetTo()),
+					Message:  string(data.GetPayload()),
+				}
+
 				log.Info().Msgf("%v / %s", packet.GetFrom(), data.GetPayload())
 				if DiscordWebhookUrl != "" {
-					discord.SendMessageToWebhook(DiscordWebhookUrl, string(data.GetPayload()))
+					discord.SendMessageToWebhook(DiscordWebhookUrl, msg)
 				}
+
 				// recivedMessage := fmt.Sprintf("%s", data.GetPayload())
 				// ptdrCRigolo(recivedMessage)
 				continue

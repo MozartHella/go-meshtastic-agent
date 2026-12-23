@@ -57,7 +57,6 @@ func init() {
 	rootCmd.PersistentFlags().Bool(JsonLog, false, "Output logs in JSON format")
 	rootCmd.PersistentFlags().String(RadioDevPath, "", "Path to the radio (usualy in /dev)")
 	rootCmd.PersistentFlags().String(Message, "", "A message to be sended over the network")
-	rootCmd.PersistentFlags().String(DiscordWebhookUrl, "", "The URL of the Discord channel's webhook")
 	rootCmd.PersistentFlags().Bool(Debug, false, "Get debug logs")
 	rootCmd.MarkFlagsOneRequired(RadioDevPath, Message)
 
@@ -94,7 +93,7 @@ func mainRun() error {
 	defer stop()
 	group, ctx := errgroup.NewContext(sigCtx)
 
-	group.Go(func() error { return radioconn.GetMessage(ctx, viper.GetString(DiscordWebhookUrl)) })
+	group.Go(func() error { return radioconn.GetMessage(ctx, os.Getenv(DiscordWebhookUrl)) })
 
 	if viper.GetString(Message) != "" {
 		group.Go(func() error { return radioconn.SendMessage(ctx, viper.GetString(Message)) })

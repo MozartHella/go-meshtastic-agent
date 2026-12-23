@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"mozarthella/go-meshtastic-agent/parsing"
 	"net/http"
 	"net/url"
 	"time"
@@ -23,9 +24,9 @@ type AllowedMentions struct {
 
 var client = &http.Client{Timeout: requestTimeout}
 
-func SendMessageToWebhook(webhookURL, content string) error {
+func SendMessageToWebhook(webhookURL string, content parsing.MeshtasticMessage) error {
 	body, err := json.Marshal(Payload{
-		Content:         content,
+		Content:         content.GenerateDiscordMessage(),
 		AllowedMentions: &AllowedMentions{Parse: []string{}},
 	})
 	if err != nil {
@@ -47,7 +48,7 @@ func SendMessageToWebhook(webhookURL, content string) error {
 		log.Warn().Err(lastErr).Msgf("webhook Discord, essai %d/%d", attempt, maxErrorsAllowed)
 	}
 
-  log.Error().Err(lastErr).Msgf("webhook Discord, %d échecs", maxErrorsAllowed)
+	log.Error().Err(lastErr).Msgf("webhook Discord, %d échecs", maxErrorsAllowed)
 	return lastErr
 }
 
