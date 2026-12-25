@@ -40,4 +40,3 @@ type MeshtasticMessage struct {
 func (m MeshtasticMessage) GenerateDiscordMessage() string {
 	return fmt.Sprintf("## Message Received!\n**Channel:** %v\n**Sender:** %v\n**Message:** %v", m.Channel, m.Sender.String(), m.Message)
 }
-//TODO: Change the message with the new MeshtasticNodeName's values
