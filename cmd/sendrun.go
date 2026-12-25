@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"mozarthella/go-meshtastic-agent/parsing"
 	"mozarthella/go-meshtastic-agent/radioconn"
 
 	"github.com/rs/zerolog/log"
@@ -14,7 +13,7 @@ func sendRun() error {
 		return fmt.Errorf("No message was provided")
 	}
 
-	packet := parsing.MeshtasticMessage{
+	packet := radioconn.MeshtasticMessage{
 		Message:  viper.GetString(Message),
 		Receiver: int64(viper.GetInt(Receiver)),
 		Channel:  int64(viper.GetInt(Channel)),
@@ -28,7 +27,7 @@ func sendRun() error {
 	}
 	defer radioconn.Radio.Close()
 	log.Debug().Msgf("Radio connected!")
-	
+
 	errSend := radioconn.SendMessage(packet)
 	if errSend != nil {
 		log.Debug().Msgf("Radio disconnected")

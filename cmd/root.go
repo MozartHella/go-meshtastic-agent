@@ -74,18 +74,12 @@ func init() {
 	rootCmd.PersistentFlags().String(RadioDevPath, "", "Path to the radio (usually in /dev)")
 	rootCmd.PersistentFlags().Bool(Debug, false, "Get debug logs")
 	rootCmd.MarkPersistentFlagRequired(RadioDevPath)
-	// if err := rootCmd.MarkPersistentFlagRequired(RadioDevPath); err != nil {
-	// 	panic(err)
-	// }
 
 	// Flags for the send command
 	sendCmd.Flags().String(Message, "", "A message to be sent over the network")
 	sendCmd.Flags().Int(Channel, 0, "The channel to send the message on")
 	sendCmd.Flags().Int(Receiver, 0, "The receiver of the message (0 = everyone)")
 	sendCmd.MarkFlagRequired(Message)
-	// if err := sendCmd.MarkFlagRequired(Message); err != nil {
-	// 	panic(err)
-	// }
 
 	//TODO: Show in debug all defined flags
 

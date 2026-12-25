@@ -40,7 +40,7 @@ func agentRun() error {
 	defer stop()
 	group, ctx := errgroup.NewContext(sigCtx)
 
-	group.Go(func() error { return radioconn.GetMessage(ctx, os.Getenv(DiscordWebhookUrl)) })
+	group.Go(func() error { return radioconn.GetNetworkData(ctx, os.Getenv(DiscordWebhookUrl)) })
 
 	return group.Wait()
 }

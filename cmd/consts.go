@@ -4,7 +4,7 @@ const (
 	// Flags for the agent
 	JsonLog      string = "jsonLog"
 	Config       string = "config"
-	RadioDevPath string = "radioDevPath"
+	RadioDevPath string = "radiodevpath"
 	Debug        string = "debug"
 
 	// Flags for the cli
