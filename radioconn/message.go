@@ -1,8 +1,6 @@
 package radioconn
 
 import (
-	"mozarthella/go-meshtastic-agent/discord"
-
 	"github.com/lmatte7/gomesh/github.com/meshtastic/gomeshproto"
 	log "github.com/rs/zerolog/log"
 )
@@ -22,7 +20,8 @@ func SendMessage(packet MeshtasticMessage) error {
 	return nil
 }
 
-func messageRecieved(packet *gomeshproto.MeshPacket, data *gomeshproto.Data, DiscordWebhookUrl string) {
+// Actions to do when a message is recieved on the network
+func messageRecieved(packet *gomeshproto.MeshPacket, data *gomeshproto.Data, discordQueue chan<- string) {
 	msg := MeshtasticMessage{
 		Channel:  int64(packet.GetChannel()),
 		Sender:   lookupNode(packet.GetFrom()),
@@ -30,14 +29,14 @@ func messageRecieved(packet *gomeshproto.MeshPacket, data *gomeshproto.Data, Dis
 		Message:  string(data.GetPayload()),
 	}
 
-	log.Info().Msgf("%v / %s", packet.GetFrom(), data.GetPayload())
-	if DiscordWebhookUrl != "" {
-		discord.SendMessageToWebhook(DiscordWebhookUrl, msg)
-		//TODO: Errors need to be managed
-		// err := discord.SendMessageToWebhook(DiscordWebhookUrl, msg)
-		// if err != nil {
-		// 	return err
-		// }
+	log.Info().Msgf("%s / %s", msg.Sender, msg.Message)
+
+	if discordQueue != nil {
+		select {
+		case discordQueue <- msg.GenerateDiscordMessage():
+		default:
+			log.Warn().Msg("Discord queue full, message not relayed")
+		}
 	}
 
 	// recivedMessage := fmt.Sprintf("%s", data.GetPayload())

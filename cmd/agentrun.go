@@ -3,6 +3,7 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"mozarthella/go-meshtastic-agent/discord"
 	"mozarthella/go-meshtastic-agent/radioconn"
 	"os"
 	"os/signal"
@@ -40,7 +41,14 @@ func agentRun() error {
 	defer stop()
 	group, ctx := errgroup.NewContext(sigCtx)
 
-	group.Go(func() error { return radioconn.GetNetworkData(ctx, os.Getenv(DiscordWebhookUrl)) })
+	// Discord queue (prevent loop lib calling)
+	var discordQueue chan string
+	if webhookURL := os.Getenv(DiscordWebhookUrl); webhookURL != "" {
+		discordQueue = make(chan string, 50)
+		group.Go(func() error { return discord.Worker(ctx, webhookURL, discordQueue) })
+	}
+
+	group.Go(func() error { return radioconn.GetNetworkData(ctx, discordQueue) })
 
 	return group.Wait()
 }

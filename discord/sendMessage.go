@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"mozarthella/go-meshtastic-agent/radioconn"
 	"net/http"
 	"net/url"
 	"time"
@@ -25,9 +24,9 @@ type AllowedMentions struct {
 var client = &http.Client{Timeout: requestTimeout}
 
 // Posts a message to a Discord channel through its webhook, retrying a few times if it fails.
-func SendMessageToWebhook(webhookURL string, content radioconn.MeshtasticMessage) error {
+func SendMessageToWebhook(webhookURL string, content string) error {
 	body, err := json.Marshal(Payload{
-		Content:         content.GenerateDiscordMessage(),
+		Content:         content,
 		AllowedMentions: &AllowedMentions{Parse: []string{}},
 	})
 	if err != nil {
