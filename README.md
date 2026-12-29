@@ -102,3 +102,5 @@ flowchart LR
 - [ ] Filter which channels and direct messages are relayed to Discord
 - [ ] Show the channel name instead of its index
 - [ ] Deployment on a Raspberry Pi (arm64 build, systemd service)
+
+🦆
